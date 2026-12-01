@@ -99,4 +99,20 @@ extension RetryAdviser {
         get { lockedStrategy.withLock { $0 } }
         set { lockedStrategy.withLock { $0 = newValue } }
     }
+
+    /// Returns whether the model is currently skipped based on cached retry advice.
+    public func isSkipped(_ model: LLMModelReference) -> Bool {
+        let advice = cached.withLock { $0[model] }
+
+        let now = uptimeInNanoseconds()
+
+        switch advice {
+        case .skip:
+            return true
+        case .wait(base: let base, count: _, delay: let delay):
+            return now < base || now - base < delay
+        case nil:
+            return false
+        }
+    }
 }

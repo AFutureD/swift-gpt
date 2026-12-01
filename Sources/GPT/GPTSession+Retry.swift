@@ -48,6 +48,8 @@ public extension GPTSession {
             repeat {
                 guard let cur = model else { break }
 
+                try Task.checkCancellation()
+
                 do {
                     ctx.current = model
 
@@ -71,6 +73,10 @@ public extension GPTSession {
                         return $0
                     }.eraseToAnyAsyncSequence()
                 } catch {
+                    if error is CancellationError || Task.isCancelled {
+                        throw error
+                    }
+
                     span.recordError(error)
                     logger.error("[*] GPTSession send prompt failed. Model: `\(cur)` Prompt: `\(prompt)` Error: \(error)")
                     ctx.append(error)
@@ -83,11 +89,7 @@ public extension GPTSession {
                     }
 
                     logger.notice("[*] GPTSession retry with same model(\(model?.description ?? "nil"))")
-                    do {
-                        try await Task.sleep(nanoseconds: retry)
-                    } catch {
-                        logger.notice("[*] GPTSession retry failed when sleep. ignored. Error: \(error)")
-                    }
+                    try await Task.sleep(nanoseconds: retry)
                 }
             } while model != nil
 
@@ -129,6 +131,8 @@ public extension GPTSession {
             repeat {
                 guard let cur = model else { break }
 
+                try Task.checkCancellation()
+
                 do {
                     ctx.current = cur
 
@@ -147,6 +151,10 @@ public extension GPTSession {
 
                     return response
                 } catch {
+                    if error is CancellationError || Task.isCancelled {
+                        throw error
+                    }
+
                     span.recordError(error)
                     logger.error("[*] GPTSession send prompt failed. Model: `\(cur)` Prompt: `\(prompt)` Error: \(error)")
                     ctx.append(error)
@@ -159,11 +167,7 @@ public extension GPTSession {
                     }
 
                     logger.notice("[*] GPTSession retry with same model(\(model?.description ?? "nil"))")
-                    do {
-                        try await Task.sleep(nanoseconds: retry)
-                    } catch {
-                        logger.notice("[*] GPTSession retry failed when sleep. ignored. Error: \(error)")
-                    }
+                    try await Task.sleep(nanoseconds: retry)
                 }
             } while model != nil
 
@@ -201,6 +205,8 @@ public extension GPTSession {
             repeat {
                 guard let cur = model else { break }
 
+                try Task.checkCancellation()
+
                 do {
                     ctx.current = cur
 
@@ -219,6 +225,10 @@ public extension GPTSession {
 
                     return reference
                 } catch {
+                    if error is CancellationError || Task.isCancelled {
+                        throw error
+                    }
+
                     span.recordError(error)
                     logger.error("[*] GPTSession prepare prefix cache failed. Model: `\(cur)` Error: \(error)")
                     ctx.append(error)
@@ -231,11 +241,7 @@ public extension GPTSession {
                     }
 
                     logger.notice("[*] GPTSession retry with same model(\(model?.description ?? "nil"))")
-                    do {
-                        try await Task.sleep(nanoseconds: retry)
-                    } catch {
-                        logger.notice("[*] GPTSession retry failed when sleep. ignored. Error: \(error)")
-                    }
+                    try await Task.sleep(nanoseconds: retry)
                 }
             } while model != nil
 
