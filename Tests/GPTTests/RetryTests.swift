@@ -383,4 +383,38 @@ struct RetryAdviserTests {
         let cachedAdvice = adviser.cached.withLock { $0[model] }
         #expect(cachedAdvice == nil)
     }
+
+    @Test("RetryAdviser isSkipped reflects initial, active, expired, and per-model state")
+    func testIsSkipped() {
+        let adviser = RetryAdviser(strategy: .init(backOff: .simple(delay: 10_000_000_000)))
+        let provider = LLMProviderConfiguration(
+            type: .OpenAI,
+            name: "Test",
+            apiKey: "test-key",
+            apiURL: "https://api.test.com"
+        )
+        let modelA = LLMModelReference(model: LLMModel(name: "model-a"), provider: provider)
+        let modelB = LLMModelReference(model: LLMModel(name: "model-b"), provider: provider)
+
+        #expect(!adviser.isSkipped(modelA))
+        #expect(!adviser.isSkipped(modelB))
+
+        let contextA = RetryAdviser.Context(current: modelA, errors: [:])
+        _ = adviser.retry(contextA, error: RuntimeError.httpError(.serviceUnavailable, nil))
+        #expect(adviser.isSkipped(modelA))
+        #expect(!adviser.isSkipped(modelB))
+
+        adviser.cached.withLock { $0[modelA] = .skip }
+        #expect(adviser.isSkipped(modelA))
+        #expect(!adviser.isSkipped(modelB))
+
+        let past = DispatchTime.now().uptimeNanoseconds - 2_000_000_000
+        adviser.cached.withLock {
+            $0[modelA] = .wait(base: past, count: 1, delay: 1_000_000_000)
+        }
+        #expect(!adviser.isSkipped(modelA))
+
+        adviser.cleanCache(model: modelA)
+        #expect(!adviser.isSkipped(modelA))
+    }
 }

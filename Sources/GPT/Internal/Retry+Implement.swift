@@ -40,18 +40,7 @@ extension RetryAdviser {
             return true
         }
 
-        let advice = cached.withLock { $0[model] }
-
-        let now = uptimeInNanoseconds()
-
-        switch advice {
-        case .skip:
-            return true
-        case .wait(base: let base, count: _, delay: let delay):
-            return now < base || now - base < delay
-        case nil:
-            return false
-        }
+        return isSkipped(model)
     }
 
     /// Determines the retry delay for a given context and error.

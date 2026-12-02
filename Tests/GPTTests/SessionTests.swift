@@ -3,7 +3,17 @@ import Foundation
 import HTTPTypes
 import OpenAPIAsyncHTTPClient
 import OpenAPIRuntime
+#if canImport(os)
 import os.log
+#else
+import Logging
+
+private extension Logger {
+    init() {
+        self.init(label: "SessionTests")
+    }
+}
+#endif
 import SwiftDotenv
 import Testing
 import TestKit
